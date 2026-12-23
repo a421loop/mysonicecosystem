@@ -1,6 +1,6 @@
 # Sonic Archive Ecosystem
 
-A garden for listening back to your own sound recordings. Each morning a new patch grows from recordings you made around this date in earlier years. A bee flies between the flowers and plays them. You can gather the ones you want to keep, write about them, make your own patches, and walk through it all in 3D.
+A garden for listening back to your own sound recordings. Each morning a new patch grows from recordings from your local folder. A bee flies between the flowers and plays them. You can gather the ones you want to keep, write about them, make your own patches, and walk through it all in 3D.
 
 It runs in your browser. Your recordings never leave your computer: the tool reads them from a folder you choose and nothing is uploaded anywhere.
 
