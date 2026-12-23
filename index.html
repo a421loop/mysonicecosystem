@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonic Archive Ecosystem</title>
+<meta name="claude:search" content="A crayon garden of daily baskets. Each day's basket sits on its own patch of soil, and all the patches fit together like a hand-drawn map. Open one to see its flowers grow as a bee listens; favourite patches, search them, and redraw any flower with crayons.">
+<style>
+  :root { --soil: #3b2618; --ink: #ff3b95; --paper: #f4eee0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--soil); color: var(--ink); font: 13px ui-monospace, Menlo, Consolas, monospace; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  canvas.ic { display: block; width: 36px; height: 36px; }
+  .top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 14px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .top .grow { flex: 1; display: flex; justify-content: center; }
+  .search { display: flex; align-items: center; gap: 8px; position: relative; width: min(420px, 60vw); height: 40px; }
+  .search canvas.frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .search canvas.ic { width: 26px; height: 26px; margin-left: 10px; position: relative; }
+  .search input { flex: 1; min-width: 0; font: 16px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: none; border: 0; outline: 0; position: relative; }
+  .search input::placeholder { color: color-mix(in srgb, var(--ink) 55%, transparent); }
+  .search .n { position: relative; margin-right: 12px; opacity: .75; white-space: nowrap; }
+  #garden { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; padding-top: 60px; }
+  #garden .wrap { position: relative; margin: 0 auto; }
+  #quilt { display: block; cursor: pointer; }
+  .lab { position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap; font-size: 13px; }
+  #day { position: fixed; inset: 0; }
+  #dcv { display: block; width: 100%; height: 100%; }
+  #words { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; pointer-events: none; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+  .card { position: fixed; z-index: 40; background: var(--paper); color: #6b1d3e; padding: 14px 16px; box-shadow: 8px 8px 0 rgba(0,0,0,.35); min-width: 200px; }
+  .card .row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+  .card button { border-bottom: 2px solid currentColor; padding-bottom: 1px; }
+  .card .t { font-weight: 700; margin-bottom: 4px; }
+  .card .soft { opacity: .65; }
+  #redraw { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(20,12,8,.55); }
+  #redraw .sheet { position: relative; background: var(--paper); width: min(560px, 94vw); padding: 22px 24px 18px; box-shadow: 10px 10px 0 rgba(0,0,0,.4); }
+  #redraw h2 { margin: 0 0 12px; font: 700 26px ui-monospace, Menlo, Consolas, monospace; color: #8e1d4f; }
+  #pad { display: block; width: 100%; aspect-ratio: 1 / .8; touch-action: none; cursor: crosshair; background: #f7f2e6; }
+  #box { display: block; width: 100%; height: 86px; margin-top: 10px; cursor: pointer; }
+  #redraw .acts { display: flex; justify-content: space-between; margin-top: 6px; }
+  #redraw .acts canvas.ic { width: 44px; height: 44px; }
+  #fileIn { display: none; }
+  .overlay { position: fixed; inset: 0; z-index: 50; background: var(--soil); overflow-y: auto; color: var(--sSoft, #ffd1e6); }
+  .overlay canvas.bg { opacity: .55; }
+  .overlay canvas.bg { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .overlay .sheet { position: relative; max-width: 640px; margin: 0 auto; padding: 64px 24px 40px; }
+  .overlay h2 { color: var(--sInk, #ff3b95); margin: 0 0 22px; font: 700 32px ui-monospace, Menlo, Consolas, monospace; }
+  .overlay h3 { margin: 26px 0 8px; font: 15px ui-monospace, Menlo, Consolas, monospace; }
+  .overlay .set { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 10px 0; }
+  .overlay .set span { display: flex; flex-direction: column; gap: 3px; }
+  .overlay .set b { font-size: 18px; font-weight: 600; color: var(--sInk, #ff6fb0); }
+  .overlay .set small { font-size: 15px; line-height: 1.45; }
+  .overlay canvas.ic.big { width: 40px; height: 40px; flex: none; }
+  .overlay canvas.tile { width: 56px; height: 52px; flex: none; }
+  .overlay .note { margin-top: 28px; font-size: 14px; opacity: .8; }
+  .overlay .close { position: absolute; top: 14px; right: 10px; }
+  .overlay .close canvas.ic { width: 40px; height: 40px; }
+  .top .dot { position: relative; }
+  .top .dot::after { content: ''; position: absolute; top: 1px; right: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--soil); }
+  .overlay .set span.seg { display: flex; flex-direction: row; gap: 10px; margin-top: 8px; }
+  .overlay canvas.beeic { width: 56px; height: 52px; flex: none; }
+  .overlay .seg button { flex: none; border: 2px solid var(--sInk); color: var(--sInk); padding: 4px 12px; border-radius: 16px; font-size: 15px; }
+  .overlay .seg button.on { background: var(--sInk); color: var(--soil); }
+  .overlay input[type=url] { margin-top: 8px; width: 100%; font: 14px ui-monospace, Menlo, Consolas, monospace; color: var(--sSoft); background: transparent; border: 2px solid var(--sSoft); padding: 6px 8px; }
+  .fcard { position: fixed; z-index: 40; box-sizing: border-box; padding: 22px 24px 30px; color: var(--soft); font: 14px ui-monospace, Menlo, Consolas, monospace; background-repeat: no-repeat; }
+  .fcard button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  .fcard button:disabled { opacity: .4; cursor: default; }
+  .fcard .fx { position: absolute; top: 14px; right: 14px; } .fcard .fx canvas { width: 28px; height: 28px; }
+  .fcard .fhead { display: flex; gap: 16px; align-items: flex-start; padding-right: 30px; }
+  .fcard .fthumb { width: 90px; height: 90px; flex: none; }
+  .fcard .fdate { color: var(--ink); font-weight: 700; font-size: 20px; margin: 2px 0 8px; overflow-wrap: anywhere; }
+  .fcard .finfo { border-collapse: collapse; font-size: 13px; } .fcard .finfo td { padding: 1px 18px 1px 0; } .fcard .finfo td:first-child { color: var(--ink); opacity: .75; }
+  .fcard .facts { display: flex; justify-content: space-between; margin: 18px 0 14px; }
+  .fcard .facts button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 25%; font-size: 12px; }
+  .fcard .facts canvas { width: 40px; height: 40px; }
+  .fcard .fsearch { display: flex; align-items: center; height: 46px; padding: 0 14px; border: 2px solid var(--ink); }
+  .fcard .fsearch input { flex: 1; font: 16px ui-monospace, Menlo, Consolas, monospace; color: var(--soft); background: none; border: 0; outline: 0; }
+  .fcard .fsearch input::placeholder { color: var(--soft); opacity: .6; }
+  .fcard .fsearch canvas { width: 26px; height: 26px; }
+  .fcard .facts button { width: 20%; }
+  .fcard .fwho input, .fcard .fwho { width: 100%; }
+  .fcard .fwho input { font: 15px ui-monospace, Menlo, Consolas, monospace; color: var(--soft); background: none; border: 0; border-bottom: 2px solid #ffd700; outline: 0; padding: 4px 0; margin: 0 0 12px; }
+  .fcard .cr { position: relative; padding-left: 64px; padding-right: 16px; margin: 14px 0 4px; max-height: 300px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .fcard .cr::-webkit-scrollbar { display: none; }
+  .fcard .cr .lnk { text-decoration: underline; text-decoration-color: var(--ink); text-underline-offset: 3px; cursor: pointer; }
+  .fcard .cr .lnk[data-p] { color: #ffd700; text-decoration-color: #ffd700; }
+  #q.who { color: #ffd700; }
+  .fcard .cr canvas.vine { position: absolute; left: 0; top: 0; width: 64px; pointer-events: none; }
+  .fcard .cr .e { min-height: 34px; margin-bottom: 8px; }
+  .fcard .cr .e .a { color: #fff6ee; font-size: 14px; } .fcard .cr .e .b { color: var(--soft); font-size: 12px; margin-top: 2px; }
+  .fcard .cr .e.dry .a { color: #c9a27a; } .fcard .cr .e.runner, .fcard .cr .e.bud, .fcard .cr .e.person { margin-left: 24px; }
+  .fcard .cr .tick { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; } .fcard .cr .tick canvas { width: 16px; height: 16px; }
+  .fcard .flabel { text-align: center; margin: 14px 0 8px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); opacity: .85; }
+  .fcard .flist { display: flex; flex-direction: column; gap: 10px; max-height: 260px; overflow-y: auto; }
+  .fcard .frow { display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 16px; color: #fff6ee; font-size: 15px; background-repeat: no-repeat; flex: none; }
+  .fcard .frow span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 12px; text-align: left; }
+  .fcard .fnew { margin-top: 14px; color: var(--ink); font-size: 15px; }
+  .fcard .fnewin { margin-top: 12px; width: 100%; font: 15px ui-monospace, Menlo, Consolas, monospace; color: var(--soft); background: none; border: 0; border-bottom: 2px solid var(--ink); outline: 0; padding: 4px 0; }
+  #tagView { position: fixed; inset: 0; z-index: 45; }
+  #tagView canvas.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #tagView .corner { position: absolute; right: 22px; bottom: 22px; }
+  .paper { position: absolute; color: #3a2414; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .paper canvas.pp { position: absolute; inset: 0; }
+  .paper .meta { display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .paper .mrow { display: flex; gap: 12px; align-items: center; }
+  .paper .mrow canvas.mth { width: 44px; height: 44px; flex: none; }
+  .paper .mrow.one canvas.mth { width: 64px; height: 64px; }
+  .paper .mname { font-size: 13px; font-weight: 700; word-break: break-all; }
+  .paper .mrow.one .mname { font-size: 15px; }
+  .paper .mrow table { font-size: 11.5px; border-collapse: collapse; color: rgba(58,36,20,.75); }
+  .paper .mrow td { padding: 0 14px 0 0; }
+  .paper .mrow td + td { color: #3a2414; font-weight: 600; }
+  .paper .mmore { font-size: 12px; opacity: .7; }
+  .paper .in { position: absolute; inset: 44px 20px 14px 24px; display: flex; flex-direction: column; gap: 8px; }
+  .paper.slip .in { inset: 18px 18px 12px 22px; }
+  .paper .prompt { font-size: 15px; line-height: 1.35; }
+  .paper textarea { flex: 1; min-height: 0; resize: none; border: 0; outline: 0; background: transparent; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #3a2414; overflow: hidden; padding: 0; }
+  .paper.bigtag textarea { overflow-y: auto; font-size: 16px; }
+  .paper .more { align-self: flex-end; cursor: pointer; font-size: 14px; text-decoration: underline; margin-top: -6px; }
+  .paper .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .paper .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 26px; }
+  .paper .tg { font: 15px ui-monospace, Menlo, Consolas, monospace; padding: 1px 8px; background-size: 100% 100%; background-repeat: no-repeat; color: #3a2414; }
+  .paper .add { font-size: 20px; width: 24px; color: #3a2414; }
+  .paper .newtag { width: 110px; font: 14px ui-monospace, Menlo, Consolas, monospace; border: 0; border-bottom: 1.5px solid #3a2414; background: transparent; outline: 0; color: #3a2414; }
+  .paper .ics, .paper .ics1 { display: flex; align-items: center; gap: 6px; flex: none; }
+  .paper .top2 { display: flex; justify-content: space-between; gap: 8px; min-height: 60px; }
+  .paper .people { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+  .paper .person { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+  .paper .person span { margin-right: 10px; }
+  .paper .person button { opacity: .45; }
+  .paper .person button.on { opacity: 1; }
+  .paper .note { margin-top: auto; font: 15px ui-monospace, Menlo, Consolas, monospace; border: 0; border-bottom: 1.5px solid rgba(58,36,20,.4); background: transparent; outline: 0; color: #3a2414; }
+  .paper.small { width: 180px; height: 130px; transform: rotate(-12deg); cursor: pointer; }
+  .paper.small .in { inset: 40px 14px 10px 16px; }
+  .paper.small .txt { font-size: 12px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+  .paper.tag:not(.small):not(.bigtag) { transform: rotate(4deg); }
+  .tb canvas.ic { display: block; }
+</style>
+</head>
+<body>
+<div class="top" id="top"></div>
+<div id="garden" hidden><div class="wrap" id="wrap"><canvas id="quilt"></canvas></div></div>
+<div id="day" hidden><canvas id="dcv"></canvas></div>
+<div id="words" hidden></div>
+<input type="file" id="fileIn" webkitdirectory directory multiple>
+<audio id="audio"></audio>
+<script src="colors.js"></script>
+<script src="assets.js"></script>
+<script src="jszip.min.js"></script>
+<script src="crayon.js"></script>
+<script src="prompts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonic Garden | Sonic Archive Ecosystem</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; touch-action: none; }
+  #label { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); font: 13px ui-monospace, Menlo, monospace; pointer-events: none; white-space: nowrap; }
+  #back { position: fixed; top: 10px; left: 14px; z-index: 5; display: block; }
+  #back canvas { width: 36px; height: 36px; }
+  #torch { position: fixed; top: 10px; right: 14px; z-index: 5; background: none; border: 0; padding: 0; cursor: pointer; }
+  #torch canvas { width: 36px; height: 36px; display: block; }
+</style>
+</head>
+<body>
+<a id="back" aria-label="back to Carrier Baskets" title="back to Carrier Baskets"><canvas></canvas></a>
+<button id="torch" aria-label="pick up the torch" title="pick up the torch"><canvas></canvas></button>
+<div id="label"></div>
+<script src="three.min.js"></script>
+<script src="colors.js"></script>
+<script src="assets.js"></script>
+<script src="crayon.js"></script>
+<script src="walk.js"></script>
+<script>
+  { const a = document.getElementById('back'); a.href = 'index.html' + location.search;
+    const ink = getComputedStyle(document.getElementById('label')).color || '#ff6fb0';
+    CR.icon(a.querySelector('canvas'), ink, (g, w, h, L) => { const cx = w / 2, cy = h / 2 + 3;
+      L(Array.from({ length: 15 }, (_, i) => { const t = Math.PI + i / 14 * Math.PI; return [cx + 10 * Math.cos(t), cy - 6 + 12 * Math.sin(t)]; }), 3);
+      L(Array.from({ length: 25 }, (_, i) => [cx + 13 * Math.cos(i / 24 * 6.4), cy - 5 + 3.5 * Math.sin(i / 24 * 6.4)]), 3);
+      L([[cx - 13, cy - 5], [cx - 12, cy + 3], [cx - 7, cy + 9], [cx + 7, cy + 9], [cx + 12, cy + 3], [cx + 13, cy - 5]], 3); L([[cx - 11, cy + 2], [cx + 11, cy + 2]], 2); }, 3); }
+</script>
+</body>
+</html>
